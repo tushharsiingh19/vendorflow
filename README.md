@@ -11,7 +11,7 @@ Sign-in is handled by [Clerk](https://clerk.com) (free tier is enough for an MVP
 - Add each deployed frontend origin to Clerk's allowed origins and to `CORS_ORIGINS`.
 
 ## Run locally
-Backend (needs Python 3.11+ and the Tesseract engine: `sudo apt install tesseract-ocr`, `brew install tesseract`, or the Windows installer):
+Backend (needs Python 3.11 or 3.12 — `pymupdf==1.24.10` provides prebuilt wheels for 3.11/3.12 — and the Tesseract engine: `sudo apt install tesseract-ocr`, `brew install tesseract`, or the Windows installer):
 ```bash
 cd backend
 python -m venv .venv && source .venv/bin/activate        # Windows: .venv\Scripts\activate
@@ -39,7 +39,7 @@ API tests need the dev requirements (`httpx`, `reportlab`); without them they ar
 - **Backend ([`.env.example`](.env.example)):** `CLERK_ISSUER`, `CLERK_JWKS_URL`, `ADMIN_USER_IDS`, `AUTH_DISABLED`, `DATABASE_URL`, `DATA_DIR`, `UPLOAD_DIR`, `CORS_ORIGINS`, `TESSERACT_CMD`, `MAX_UPLOAD_MB`, `MAX_PDF_PAGES`, `OCR_TIMEOUT_S`, `LOG_LEVEL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`.
 - **Frontend ([`frontend/.env.example`](frontend/.env.example)):** `VITE_API_BASE_URL` (production backend URL, no trailing slash; unset locally), `VITE_CLERK_PUBLISHABLE_KEY`, `VITE_DEV_PROXY_TARGET` (optional local dev proxy target, defaults to `http://localhost:8000`).
 
-## Deploy (Free Tier: Clerk + Neon/Supabase + Render + Vercel)
+## Deploy (Free Tier: Clerk + Neon/Supabase + Render + Render Static / Vercel)
 **1. Authentication (Clerk — Free):**
 1. Create an application at [Clerk](https://clerk.com).
 2. In **API Keys**, copy the **Publishable Key** (`pk_...`) and **Frontend API URL** (`https://<your-app>.clerk.accounts.dev`).
@@ -54,14 +54,19 @@ API tests need the dev requirements (`httpx`, `reportlab`); without them they ar
 3. Verify `https://<service>.onrender.com/health` returns `"database":"ok"` and `ocr.available: true`.
 4. Note: Render's free tier has no persistent disk and sleeps after 15 minutes of inactivity (cold starts take ~30–50s). Submissions, validation results, and extracted text persist in PostgreSQL; raw uploaded files in `/data/uploads` are ephemeral across restarts.
 
-**4. Frontend on Vercel (Free Hobby):**
-1. Import the repo in Vercel and set **Root Directory** to `frontend` (`frontend/vercel.json` is preconfigured for Vite).
-2. Add environment variables: `VITE_API_BASE_URL=https://<service>.onrender.com` (no trailing slash) and `VITE_CLERK_PUBLISHABLE_KEY`.
-3. Deploy and copy your Vercel URL (e.g. `https://vendorflow.vercel.app`).
+**4. Frontend (Free — choose Render Static Site or Vercel):**
+- **Option A — Render Static Site:**
+  1. In Render: **New > Static Site**, select the repo, set **Root Directory** to `frontend`, **Build Command** to `npm install && npm run build`, and **Publish Directory** to `dist`.
+  2. Add environment variables: `VITE_API_BASE_URL=https://<service>.onrender.com` (no trailing slash) and `VITE_CLERK_PUBLISHABLE_KEY`.
+  3. Deploy and copy your Render Static Site URL (e.g. `https://vendorflow.onrender.com`).
+- **Option B — Vercel (Hobby):**
+  1. Import the repo in Vercel and set **Root Directory** to `frontend` (`frontend/vercel.json` is preconfigured for Vite).
+  2. Add environment variables: `VITE_API_BASE_URL=https://<service>.onrender.com` (no trailing slash) and `VITE_CLERK_PUBLISHABLE_KEY`.
+  3. Deploy and copy your Vercel URL (e.g. `https://vendorflow.vercel.app`).
 
 **5. Connect origins:**
-1. Set `CORS_ORIGINS` on Render to your exact Vercel URL (`https://vendorflow.vercel.app`; comma-separated if multiple, no trailing slash).
-2. Add your Vercel URL to Clerk's allowed origins / domains if required by your Clerk instance.
+1. Set `CORS_ORIGINS` on the Render backend to your exact frontend URL (e.g. `https://vendorflow.onrender.com` or `https://vendorflow.vercel.app`; comma-separated if multiple, no trailing slash).
+2. Add your deployed frontend URL to Clerk's allowed origins / domains if required by your Clerk instance.
 
 Optional object storage for raw uploads: upload storage is currently local disk only; S3-compatible storage (e.g. Cloudflare R2) is not implemented.
 
